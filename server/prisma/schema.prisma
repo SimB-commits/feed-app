@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Shop {
+  id           String   @id @default(cuid())
+  domain       String   @unique
+  accessToken  String?
+  installedAt  DateTime @default(now())
+  uninstalledAt DateTime?
+  timezone     String?
+  config       AppConfig?
+  sessions     Session[]
+  products     ProductCache[]
+  variants     VariantCache[]
+  runs         FeedRun[]
+}
+
+model Session {
+  id          String   @id            // shopify session id
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  state       String
+  isOnline    Boolean
+  scope       String?
+  accessToken String?
+  expiresAt   DateTime?
+  @@index([shopId])
+}
+
+model WebhookDelivery {
+  id         String   @id @default(cuid())
+  shopId     String
+  topic      String
+  deliveryId String   @unique
+  processed  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  @@index([shopId, topic, createdAt])
+}
+
+model AppConfig {
+  id              String  @id @default(cuid())
+  shopId          String  @unique
+  shop            Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  locationId      String?
+  excludeOOS      Boolean @default(true)
+  rulesJson       String?
+  updatedAt       DateTime @updatedAt
+}
+
+model ProductCache {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  productId String
+  title     String
+  handle    String
+  vendor    String?
+  tags      String?
+  image     String?
+  updatedAt DateTime @updatedAt
+  @@unique([shopId, productId])
+  @@index([shopId, handle])
+}
+
+model VariantCache {
+  id              String   @id @default(cuid())
+  shopId          String
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  productId       String
+  variantId       String
+  sku             String?
+  barcode         String?
+  price           Float?
+  compareAtPrice  Float?
+  inventoryItemId String?
+  inventoryQty    Int?
+  image           String?
+  updatedAt       DateTime @updatedAt
+  @@unique([shopId, variantId])
+  @@index([shopId, productId])
+}
+
+model FeedRun {
+  id         String   @id @default(cuid())
+  shopId     String
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  channel    String
+  rows       Int
+  excluded   Int
+  warnings   Int
+  url        String
+  createdAt  DateTime @default(now())
+  @@index([shopId, channel, createdAt])
+}

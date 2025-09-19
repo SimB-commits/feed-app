@@ -1,0 +1,5 @@
+{
+  "name": "shopify-feed-app",
+  "private": true,
+  "workspaces": ["server", "web"]
+}
